@@ -1,0 +1,10 @@
+{
+  "launcher": {
+    "type": "SCRIPT",
+    "target": "abrir-brote.ps1",
+    "args": [],
+    "openUrl": "http://localhost:8103/",
+    "waitSeconds": 20,
+    "stopArgs": ["-Parar"]
+  }
+}

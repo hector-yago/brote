@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "goals": [
+    {
+      "id": "g1",
+      "type": "habit",
+      "title": "Gimnasio",
+      "why": "",
+      "minimum": "",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "status": "active",
+      "createdAt": 1,
+      "log": [
+        {
+          "id": "e1",
+          "day": "2027-01-04"
+        }
+      ],
+      "perWeek": 3
+    },
+    {
+      "id": "g2",
+      "type": "number",
+      "title": "Leer",
+      "why": "",
+      "minimum": "",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "status": "active",
+      "createdAt": 1,
+      "log": [
+        {
+          "id": "e2",
+          "day": "2027-01-20",
+          "value": 1
+        }
+      ],
+      "mode": "sum",
+      "unit": "libros",
+      "from": 0,
+      "target": 12
+    },
+    {
+      "id": "g3",
+      "type": "steps",
+      "title": "Carné",
+      "why": "",
+      "minimum": "",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "status": "active",
+      "createdAt": 1,
+      "log": [],
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Matrícula"
+        }
+      ]
+    },
+    {
+      "id": "g4",
+      "type": "quit",
+      "title": "No fumar",
+      "why": "",
+      "minimum": "",
+      "start": "2027-01-01",
+      "end": "2027-12-31",
+      "status": "active",
+      "createdAt": 1,
+      "log": []
+    }
+  ],
+  "reviews": {
+    "2027-01": {
+      "good": "Bien",
+      "bad": ""
+    }
+  },
+  "unlocked": [
+    "first-seed"
+  ],
+  "settings": {
+    "theme": "system",
+    "backupReminderDays": 14
+  },
+  "meta": {}
+}
