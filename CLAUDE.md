@@ -16,7 +16,7 @@
 - Publicación: GitHub Pages (`hector-yago/brote`, `main`); commits con la identidad noreply del repo.
 
 ## Excepciones a los estándares
-- Iconos: SVG en línea tomados del catálogo (`js/icons.js`), sin componente `app-ic`. Las plantas son ilustración propia.
+- Ninguna cerrada. Pendiente de decidir en el hub: iconos sin componente `app-ic`.
 
 ## Más información
 - Diseño y reglas de ritmo: `docs/diseno.md` · datos: `docs/datos-y-migraciones.md` · decisiones: `docs/adr/` · pruebas en iPhone: `docs/pruebas.md`.
