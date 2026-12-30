@@ -16,6 +16,7 @@
 - En diciembre los propósitos nuevos empiezan el 1 de enero siguiente.
 
 ## Pantallas
+- Modo ejemplo (`js/demo.js`, `?demo`): almacén en memoria aparte; no lee ni escribe los datos reales.
 - Pestañas: Jardín, Revisión y Ajustes. Logros es una subpantalla del Jardín (contrato de gamificación).
 - Revisión: desde el día 25 se revisa el mes en curso; antes, el anterior.
 - Detalle y asistente salen en hoja inferior.

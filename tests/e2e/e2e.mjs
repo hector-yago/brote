@@ -202,6 +202,25 @@ try {
   await plant('habit', { title: '<img src=x onerror=alert(1)>' });
   assert.equal(await evaluate('document.querySelectorAll("#app img").length'), 0);
 
+  // Modo ejemplo: 10 propósitos, avanzar el tiempo y salir sin tocar los datos reales
+  const mine = await goals();
+  await click('nav [data-v=settings]');
+  await click('[data-action=demo]');
+  assert.equal((await goals()).length, 10);
+  assert.match(await text(), /Ejemplo · jueves 18\/3\/2027/);
+  await checkLayout('ejemplo');
+  await shot('12-ejemplo');
+  await click('.card [data-action=water]');
+  await click('[data-action=advance][data-v="7"]');
+  assert.match(await text(), /jueves 25\/3\/2027/);
+  await click('[data-action=advance][data-v="30"]');
+  await shot('13-ejemplo-abril');
+  await click('[data-action=demo-exit]');
+  assert.deepEqual(await goals(), mine, 'el ejemplo tocó los datos reales');
+  await goto(`${base}?demo`);
+  assert.equal((await goals()).length, 10, 'el enlace ?demo no abre el ejemplo');
+  await goto(`${base}?hoy=2027-03-10`);
+
   // Sin conexión: el service worker sirve la app
   assert.equal(await evaluate(`navigator.serviceWorker.ready.then(r => !!r.active)`), true);
   assert.deepEqual(problems, [], 'errores en la consola');

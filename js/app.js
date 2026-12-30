@@ -1,7 +1,8 @@
 // Interfaz: pinta las pantallas y traduce los toques en cambios del almacén. La lógica vive en los módulos puros.
 import { achievementList, grant } from './achievements.js';
-import { addDays, dayKey, diffDays, isoWeek, isValidKey, monthEnd, monthKey, prevMonth } from './dates.js';
+import { addDays, dayKey, diffDays, isoWeek, isValidKey, isoDow, monthEnd, monthKey, prevMonth } from './dates.js';
 import { addEntry, canLog, createGoal, currentValue, defaultPeriod, entriesOn, newId, removeEntry, toggleStep } from './goals.js';
+import { DEMO_LAST, DEMO_TODAY, demoDoc } from './demo.js';
 import { icon } from './icons.js';
 import { evaluate, fmtNumber, fmtShortDay, stepDue, withUnit } from './pace.js';
 import { plantSvg } from './plant.js';
@@ -19,6 +20,8 @@ if (!isValidKey(today)) today = dayKey(new Date());
 const fixedDay = LOCAL && new URLSearchParams(location.search).has('hoy');
 
 const ui = { screen: 'garden', sheet: null, persisted: null, backups: [], watered: null };
+/** En modo ejemplo guarda el almacén y el día reales para volver a ellos. */
+let demo = null;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmtDay = (key) => `${fmtShortDay(key)}/${key.slice(0, 4)}`;
@@ -124,9 +127,10 @@ function gardenScreen() {
   const link = `<button class="chip" data-action="screen" data-v="achievements" aria-label="Logros: ${got} de ${total}">${icon('crown')}${got}/${total}</button>`;
   const banners = [];
   if (pendingReview()) banners.push(`<button class="banner" data-action="screen" data-v="review">${icon('book')}Toca revisar ${monthName(pendingReview())}</button>`);
-  if (store.backupDue()) banners.push(`<button class="banner" data-action="screen" data-v="settings">${icon('download')}Toca guardar una copia de tus datos</button>`);
+  if (!demo && store.backupDue()) banners.push(`<button class="banner" data-action="screen" data-v="settings">${icon('download')}Toca guardar una copia de tus datos</button>`);
   const empty = `<div class="empty">${plantSvg({ stage: 1 }, 'big')}<p>Tu jardín está vacío. Cada propósito será una planta.</p>
-<button class="btn primary" data-action="new">Plantar mi primer propósito</button></div>`;
+<button class="btn primary" data-action="new">Plantar mi primer propósito</button>
+${demo ? '' : '<button class="btn" data-action="demo">Ver un ejemplo</button>'}</div>`;
   return `${header('Brote', weekLabel(), link)}
 <main>${banners.join('')}
 ${goals.length ? `<ul class="garden">${goals.map(card).join('')}</ul>` : empty}
@@ -198,12 +202,14 @@ function settingsScreen() {
   return `${header('Ajustes', `Brote ${VERSION}`)}<main>
 <section class="panel"><h2>Apariencia</h2>
 <div class="segmented" role="group" aria-label="Tema">${[['system', 'Auto'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, l]) => `<button data-action="theme" data-v="${v}" aria-pressed="${theme === v}">${l}</button>`).join('')}</div></section>
-<section class="panel"><h2>Tus datos</h2><p class="sub">Solo están en este dispositivo. ${storage}</p>
+<section class="panel"><h2>Jardín de ejemplo</h2><p class="sub">Diez propósitos inventados para ver cómo se comporta Brote. No toca tus datos.</p>
+<button class="btn" data-action="demo">${demo ? 'Reiniciar el ejemplo' : 'Probar el ejemplo'}</button></section>
+${demo ? '' : `<section class="panel"><h2>Tus datos</h2><p class="sub">Solo están en este dispositivo. ${storage}</p>
 <button class="btn primary" data-action="export">${icon('download')}Guardar copia</button>
 <label class="btn file">${icon('upload')}Añadir desde una copia<input type="file" accept="application/json,.json" data-import="merge"></label>
 <label class="btn file">${icon('upload')}Sustituir todo por una copia<input type="file" accept="application/json,.json" data-import="replace"></label>
 ${ui.backups.length ? `<details><summary>Copias automáticas</summary><ul class="rows">${ui.backups.map((b) => `<li class="row"><div class="grow"><strong>${new Date(b.createdAt).toLocaleString('es-ES')}</strong><span class="sub">${esc(b.reason)} · ${b.goals} propósitos</span></div><button class="btn" data-action="restore" data-key="${esc(b.key)}">Restaurar</button></li>`).join('')}</ul></details>` : ''}
-</section>
+</section>`}
 ${archived.length ? `<section class="panel"><h2>Archivados</h2><ul class="rows">${archived.map((g) => `<li class="row"><div class="grow"><strong>${esc(g.title)}</strong></div><button class="btn" data-action="detail" data-id="${g.id}">Ver</button></li>`).join('')}</ul></section>` : ''}
 <section class="panel"><h2>Instalar en el iPhone</h2><p class="sub">Abre Brote en Safari, toca Compartir y elige «Añadir a pantalla de inicio».</p></section>
 </main>`;
@@ -378,8 +384,54 @@ function tabs() {
     .map(([v, i, label]) => `<button data-action="screen" data-v="${v}" ${current === v ? 'aria-current="page"' : ''}>${icon(i)}<span>${label}</span>${v === 'review' && pendingReview() ? '<span class="dot" aria-label="pendiente"></span>' : ''}</button>`).join('')}</nav>`;
 }
 
+const WEEKDAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+function demoBar() {
+  if (!demo) return '';
+  const end = today >= DEMO_LAST ? 'disabled' : '';
+  return `<aside class="demo" aria-label="Modo ejemplo">
+<div class="demo-head"><strong>Ejemplo · ${WEEKDAYS[isoDow(today) - 1]} ${fmtDay(today)}</strong><button class="btn" data-action="demo-exit">Salir</button></div>
+<div class="demo-steps">${[[1, '+1 día'], [7, '+1 semana'], [30, '+1 mes']].map(([n, l]) => `<button class="btn" data-action="advance" data-v="${n}" ${end}>${l}</button>`).join('')}</div>
+</aside>`;
+}
+
+async function startDemo() {
+  const real = demo ?? { store, today };
+  const sample = createStore(memoryAdapter());
+  await sample.load();
+  await sample.update((d) => {
+    Object.assign(d, demoDoc());
+    d.settings.theme = real.store.state.settings.theme;
+    grant(d, DEMO_TODAY);
+  });
+  demo = real;
+  store = sample;
+  today = DEMO_TODAY;
+  closeSheet();
+  hideToast();
+  await goTo('garden');
+}
+
+async function exitDemo() {
+  ({ store, today } = demo);
+  demo = null;
+  closeSheet();
+  hideToast();
+  applyTheme();
+  await goTo('garden');
+  refreshDay();
+}
+
+/** Avanza el calendario del ejemplo y concede lo que se cumpla solo con el paso del tiempo. */
+function advance(days) {
+  const next = addDays(today, days);
+  today = next > DEMO_LAST ? DEMO_LAST : next;
+  hideToast();
+  return change(() => {});
+}
+
 function render() {
-  root.innerHTML = SCREENS[ui.screen]() + tabs();
+  root.innerHTML = demoBar() + SCREENS[ui.screen]() + tabs();
   ui.watered = null;
   if (ui.sheet) renderSheet();
 }
@@ -478,6 +530,9 @@ async function importData(input) {
 // ---------- Eventos ----------
 
 const ACTIONS = {
+  demo: () => startDemo(),
+  'demo-exit': () => exitDemo(),
+  advance: (b) => advance(Number(b.dataset.v)),
   screen: (b) => goTo(b.dataset.v),
   new: () => openSheet({ kind: 'wizard', step: 1, draft: newDraft('habit') }),
   type: (b) => openSheet({ kind: 'wizard', step: 2, draft: newDraft(b.dataset.v) }),
@@ -578,7 +633,7 @@ sheet.addEventListener('close', () => {
 });
 
 function refreshDay() {
-  if (fixedDay || !store) return;
+  if (fixedDay || demo || !store) return;
   const now = dayKey(new Date());
   if (now !== today) {
     today = now;
@@ -615,6 +670,7 @@ async function start() {
     ui.persisted = null;
   }
   render();
+  if (new URLSearchParams(location.search).has('demo')) await startDemo();
   if (volatile) toast('Este navegador no deja guardar datos: se perderán al cerrar.', { sticky: true });
   if (LOCAL) {
     window.__store = () => store;

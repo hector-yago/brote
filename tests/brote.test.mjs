@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { grant, achievementList } from '../js/achievements.js';
 import { ACHIEVEMENTS } from '../js/catalog.js';
 import { isoWeek, prevMonth, monthEnd } from '../js/dates.js';
+import { DEMO_TODAY, demoDoc } from '../js/demo.js';
 import { addEntry, createGoal, currentValue, defaultPeriod, removeEntry, toggleStep } from '../js/goals.js';
 import { emptyDoc, migrate } from '../js/migrations.js';
 import { cleanStats, evaluate, stageOf, stepDue, weekStreaks, withUnit } from '../js/pace.js';
@@ -178,4 +179,13 @@ test('el service worker precachea todo lo que publica la app', () => {
   for (const dir of ['js', 'css', 'icons']) {
     for (const file of readdirSync(new URL(`../${dir}/`, import.meta.url))) assert.ok(sw.includes(`'${dir}/${file}'`), `falta ${dir}/${file}`);
   }
+});
+
+test('ejemplo: diez propósitos de los cuatro tipos, con estados variados y sin registros futuros', () => {
+  const { doc } = migrate(demoDoc());
+  assert.equal(doc.goals.length, 10);
+  assert.equal(new Set(doc.goals.map((g) => g.type)).size, 4);
+  const states = new Set(doc.goals.map((g) => evaluate(g, DEMO_TODAY).state));
+  for (const s of ['ok', 'thirsty', 'wilted', 'done']) assert.ok(states.has(s), `falta el estado ${s}`);
+  assert.ok(doc.goals.every((g) => g.log.every((e) => e.day < DEMO_TODAY)));
 });

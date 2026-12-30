@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión. Red primero (siempre la última versión si hay conexión) y caché de respaldo.
-const VERSION = '0.1.0'; // sincronizado por tools/sync-version.mjs
+const VERSION = '0.2.0'; // sincronizado por tools/sync-version.mjs
 const CACHE = `brote-${VERSION}`;
 const SHELL = [
   './',
@@ -10,6 +10,7 @@ const SHELL = [
   'js/achievements.js',
   'js/catalog.js',
   'js/dates.js',
+  'js/demo.js',
   'js/goals.js',
   'js/icons.js',
   'js/migrations.js',
